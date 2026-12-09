@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Дисциплина — Отметки, Отжимания и Штрафы</title>
+    <style>
+        /* ==========================================================================
+           1. БАЗОВЫЕ СТИЛИ И ПЕРЕМЕННЫЕ ТЁМНОЙ ТЕМЫ
+           ========================================================================== */
+        :root {
+            --bg-root: #07090D;
+            --bg-shell: #0B0E14;
+            --bg-card: #141A24;
+            --bg-card-elevated: #1A2230;
+            --border-subtle: rgba(255, 255, 255, 0.07);
+            --border-strong: rgba(255, 255, 255, 0.14);
+
+            --text-main: #F8FAFC;
+            --text-secondary: #94A3B8;
+            --text-muted: #64748B;
+
+            --emerald: #10B981;
+            --emerald-glow: rgba(16, 185, 129, 0.25);
+            --amber: #F59E0B;
+            --amber-glow: rgba(245, 158, 11, 0.25);
+            --red: #EF4444;
+            --red-glow: rgba(239, 68, 68, 0.28);
+            --indigo: #6366F1;
+            --blue: #3B82F6;
+            --sport-grad: linear-gradient(135deg, #3B82F6, #8B5CF6);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-root);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            line-height: 1.4;
+        }
+
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Мобильная оболочка по центру */
+        .app-shell {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--bg-shell);
+            min-height: 100vh;
+            padding: 16px 16px 96px 16px;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+            position: relative;
+        }
+
+        /* ==========================================================================
+           2. БЛОК 1 — ВЕРХНИЙ ВИДЖЕТ ДИСЦИПЛИНЫ
+           ========================================================================== */
+        .hero-widget {
+            background: linear-gradient(160deg, rgba(26, 34, 48, 0.92), rgba(16, 21, 30, 0.95));
+            border: 1px solid var(--border-strong);
+            border-radius: 24px;
+            padding: 18px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75);
+            margin-bottom: 18px;
+            transition: border-color 0.35s ease, box-shadow 0.35s ease;
+        }
+
+        .hero-widget.status-grace {
+            border-color: rgba(245, 158, 11, 0.55);
+            box-shadow: 0 18px 40px -12px rgba(245, 158, 11, 0.25);
+        }
+
+        .hero-widget.status-penalty {
+            border-color: rgba(239, 68, 68, 0.6);
+            box-shadow: 0 18px 40px -12px rgba(239, 68, 68, 0.28);
+        }
+
+        .hero-glow {
+            position: absolute;
+            top: -60px;
+            right: -60px;
+            width: 190px;
+            height: 190px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.25) 0%, transparent 70%);
+            pointer-events: none;
+            transition: background 0.4s ease;
+        }
+
+        .hero-widget.status-grace .hero-glow {
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.32) 0%, transparent 70%);
+        }
+
+        .hero-widget.status-penalty .hero-glow {
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.35) 0%, transparent 70%);
+        }
+
+        .hero-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .date-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: capitalize;
+        }
+
+        .live-clock {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #FFFFFF;
+            margin-top: 2px;
+        }
+
+        .week-switcher {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 4px 6px;
+        }
+
+        .week-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            color: var(--text-main);
+            width: 26px;
+            height: 26px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .week-btn:active {
+            transform: scale(0.92);
+        }
+
+        .week-title {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 0 4px;
+            color: #E2E8F0;
+        }
+
+        /* Бейджи статуса дня и серии */
+        .hero-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .badge-ok {
+            background: rgba(16, 185, 129, 0.16);
+            color: #34D399;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .badge-grace {
+            background: rgba(245, 158, 11, 0.18);
+            color: #FBBF24;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+        }
+
+        .badge-penalty {
+            background: rgba(239, 68, 68, 0.18);
+            color: #F87171;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        .badge-streak {
+            background: rgba(99, 102, 241, 0.16);
+            color: #A5B4FC;
+            border: 1px solid rgba(99, 102, 241, 0.35);
+        }
+
+        /* Активная карточка ближайшей отметки внутри виджета */
+        .active-checkpoint-box {
+            background: rgba(7, 9, 13, 0.65);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .acp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .acp-tag {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .acp-timer {
+            font-size: 15px;
+            font-weight: 800;
+            color: #60A5FA;
+        }
+
+        .acp-timer.timer-grace {
+            color: #FBBF24;
+            animation: pulseText 1s infinite;
+        }
+
+        .acp-timer.timer-late {
+            color: #F87171;
+        }
+
+        .acp-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #FFFFFF;
+            margin-bottom: 4px;
+        }
+
+        .acp-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .btn-checkin-hero {
+            width: 100%;
+            padding: 13px 16px;
+            border: none;
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            color: #FFFFFF;
+            background: linear-gradient(135deg, #10B981, #059669);
+            box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.5);
+            cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+
+        .btn-checkin-hero.mode-grace {
+            background: linear-gradient(135deg, #F59E0B, #D97706);
+            box-shadow: 0 8px 20px -6px rgba(245, 158, 11, 0.5);
+        }
+
+        .btn-checkin-hero.mode-late {
+            background: linear-gradient(135deg, #EF4444, #DC2626);
+            box-shadow: 0 8px 20px -6px rgba(239, 68, 68, 0.5);
+        }
+
+        .btn-checkin-hero:disabled {
+            background: #1E293B;
+            color: #64748B;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .btn-checkin-hero:not(:disabled):active {
+            transform: scale(0.97);
+        }
+
+        /* Нижняя панель кнопок виджета (звук + тест опоздания) */
+        .hero-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-mini {
+            flex: 1;
+            padding: 9px 10px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            color: #CBD5E1;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        .btn-mini.sound-on {
+            background: rgba(16, 185, 129, 0.15);
+            border-color: rgba(16, 185, 129, 0.35);
+            color: #34D399;
+        }
+
+        .btn-mini.test-warn {
+            background: rgba(245, 158, 11, 0.14);
+            border-color: rgba(245, 158, 11, 0.35);
+            color: #FBBF24;
+        }
+
+        .btn-mini:active {
+            transform: scale(0.96);
+        }
+
+        /* ==========================================================================
+           3. ЗАГОЛОВКИ СЕКЦИЙ И КАРТОЧКИ
+           ========================================================================== */
+        .section-block {
+            margin-bottom: 22px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 0 2px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #F1F5F9;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .btn-add {
+            background: rgba(59, 130, 246, 0.16);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            color: #60A5FA;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .btn-add:active {
+            transform: scale(0.95);
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 14px;
+            transition: border-color 0.25s ease, background-color 0.25s ease;
+        }
+
+        /* ==========================================================================
+           4. БЛОК 2 — СПИСОК ЕЖЕДНЕВНЫХ ОТМЕТОК (ЧЕКПОИНТОВ)
+           ========================================================================== */
+        .checkpoint-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .cp-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: all 0.25s ease;
+        }
+
+        .cp-card.state-done {
+            border-color: rgba(16, 185, 129, 0.35);
+            background: linear-gradient(145deg, rgba(16, 185, 129, 0.08), var(--bg-card));
+        }
+
+        .cp-card.state-grace {
+            border-color: rgba(245, 158, 11, 0.65);
+            background: linear-gradient(145deg, rgba(245, 158, 11, 0.12), var(--bg-card));
+            box-shadow: 0 6px 20px -6px rgba(245, 158, 11, 0.28);
+        }
+
+        .cp-card.state-overdue {
+            border-color: rgba(239, 68, 68, 0.65);
+            background: linear-gradient(145deg, rgba(239, 68, 68, 0.12), var(--bg-card));
+        }
+
+        .cp-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .cp-left {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .cp-time-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 4px;
+        }
+
+        .cp-time {
+            font-size: 13px;
+            font-weight: 800;
+            color: #E2E8F0;
+            background: rgba(255, 255, 255, 0.07);
+            padding: 2px 8px;
+            border-radius: 8px;
+        }
+
+        .cp-status-pill {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+        }
+
+        .pill-wait { background: rgba(148, 163, 184, 0.15); color: #94A3B8; }
+        .pill-ready { background: rgba(59, 130, 246, 0.2); color: #60A5FA; }
+        .pill-done { background: rgba(16, 185, 129, 0.2); color: #34D399; }
+        .pill-grace { background: rgba(245, 158, 11, 0.25); color: #FBBF24; }
+        .pill-late { background: rgba(239, 68, 68, 0.25); color: #F87171; }
+
+        .cp-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #FFFFFF;
+            margin-bottom: 3px;
+        }
+
+        .cp-penalty-hint {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .cp-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .btn-cp-check {
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: none;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        .btn-cp-check.ready {
+            background: var(--emerald);
+            color: #052E16;
+        }
+
+        .btn-cp-check.grace {
+            background: var(--amber);
+            color: #451A03;
+        }
+
+        .btn-cp-check.late {
+            background: rgba(239, 68, 68, 0.22);
+            color: #FCA5A5;
+            border: 1px solid rgba(239, 68, 68, 0.45);
+        }
+
+        .btn-cp-check.done {
+            background: rgba(16, 185, 129, 0.18);
+            color: #34D399;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            cursor: default;
+        }
+
+        .btn-cp-check.wait {
+            background: rgba(255, 255, 255, 0.05);
+            color: #64748B;
+            cursor: not-allowed;
+        }
+
+        .btn-icon-edit {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ==========================================================================
+           5. БЛОК 3 — ПРОГРЕССИВНЫЙ ПЛАН ОТЖИМАНИЙ
+           ========================================================================== */
+        .pushup-card {
+            background: linear-gradient(165deg, #161E2E, #121722);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            border-radius: 22px;
+            padding: 16px;
+        }
+
+        .days-strip {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .day-pill {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 8px 2px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .day-pill.today {
+            border-color: rgba(96, 165, 250, 0.65);
+        }
+
+        .day-pill.selected {
+            background: rgba(99, 102, 241, 0.25);
+            border-color: #818CF8;
+            transform: translateY(-2px);
+        }
+
+        .day-pill.completed {
+            background: rgba(16, 185, 129, 0.18);
+            border-color: rgba(16, 185, 129, 0.5);
+        }
+
+        .day-pill.selected.completed {
+            background: rgba(16, 185, 129, 0.28);
+            border-color: #34D399;
+        }
+
+        .day-name {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            display: block;
+        }
+
+        .day-pill.selected .day-name,
+        .day-pill.completed .day-name {
+            color: #FFFFFF;
+        }
+
+        .day-target {
+            font-size: 12px;
+            font-weight: 800;
+            color: #CBD5E1;
+            margin-top: 3px;
+            display: block;
+        }
+
+        .day-pill.completed .day-target {
+            color: #34D399;
+        }
+
+        .pushup-stats-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .pushup-day-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #E2E8F0;
+        }
+
+        .pushup-counter {
+            font-size: 18px;
+            font-weight: 800;
+            color: #FFFFFF;
+        }
+
+        .edit-target-link {
+            font-size: 11px;
+            color: #818CF8;
+            background: none;
+            border: none;
+            text-decoration: underline;
+            cursor: pointer;
+            margin-left: 6px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 12px;
+            background: rgba(7, 9, 13, 0.8);
+            border-radius: 999px;
+            overflow: hidden;
+            padding: 2px;
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--sport-grad);
+            transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease;
+        }
+
+        .progress-fill.done {
+            background: linear-gradient(90deg, #10B981, #34D399);
+        }
+
+        .pushup-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.4fr auto;
+            gap: 6px;
+        }
+
+        .btn-pushup {
+            padding: 10px 8px;
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
+            background: rgba(255, 255, 255, 0.06);
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.12s, background 0.2s;
+        }
+
+        .btn-pushup.primary {
+            background: var(--sport-grad);
+            border: none;
+        }
+
+        .btn-pushup.reset {
+            color: var(--text-secondary);
+            padding: 10px 10px;
+        }
+
+        .btn-pushup:active {
+            transform: scale(0.94);
+        }
+
+        /* ==========================================================================
+           6. БЛОК 4 — НАКАЗАНИЯ (ШТРАФНОЙ ЛИСТ)
+           ========================================================================== */
+        .penalty-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .penalty-empty {
+            background: var(--bg-card);
+            border: 1px dashed rgba(16, 185, 129, 0.3);
+            border-radius: 18px;
+            padding: 18px;
+            text-align: center;
+            font-size: 13px;
+            color: #34D399;
+            font-weight: 600;
+        }
+
+        .penalty-item {
+            background: linear-gradient(145deg, rgba(239, 68, 68, 0.14), var(--bg-card));
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            border-radius: 18px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        .penalty-item.removing {
+            transform: translateX(40px);
+            opacity: 0;
+        }
+
+        .penalty-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #FCA5A5;
+            margin-bottom: 2px;
+        }
+
+        .penalty-reason {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .btn-serve-penalty {
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            background: rgba(16, 185, 129, 0.18);
+            color: #34D399;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-serve-penalty:active {
+            transform: scale(0.94);
+        }
+
+        /* ==========================================================================
+           7. МОДАЛЬНЫЕ ОКНА И ТОСТ-УВЕДОМЛЕНИЯ
+           ========================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        @media (min-width: 500px) {
+            .modal-backdrop {
+                align-items: center;
+            }
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 440px;
+            background: #141A24;
+            border: 1px solid var(--border-strong);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.9);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .btn-close {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.08);
+            color: #CBD5E1;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .form-input {
+            width: 100%;
+            background: #0B0E14;
+            border: 1px solid var(--border-strong);
+            border-radius: 12px;
+            padding: 10px 12px;
+            color: #FFFFFF;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: var(--blue);
+        }
+
+        .preset-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .preset-chip {
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #FCA5A5;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 6px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .btn-modal-save {
+            flex: 1;
+            padding: 12px;
+            border-radius: 14px;
+            border: none;
+            background: var(--blue);
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .btn-modal-del {
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            background: rgba(239, 68, 68, 0.15);
+            color: #F87171;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #1E293B;
+            color: #FFFFFF;
+            border: 1px solid var(--border-strong);
+            padding: 10px 16px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 60;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @keyframes pulseText {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <!-- ==================== БЛОК 1: ВЕРХНИЙ ВИДЖЕТ ДИСЦИПЛИНЫ ==================== -->
+    <section id="heroWidget" class="hero-widget">
+        <div class="hero-glow"></div>
+
+        <div class="hero-top">
+            <div>
+                <div id="heroDate" class="date-label">Среда, 9 декабря</div>
+                <div id="heroClock" class="live-clock mono">00:00:00</div>
+            </div>
+
+            <div class="week-switcher" title="Переключение номера недели">
+                <button class="week-btn" onclick="changeWeek(-1)" aria-label="Предыдущая неделя">‹</button>
+                <span id="weekLabel" class="week-title mono">Неделя 1</span>
+                <button class="week-btn" onclick="changeWeek(1)" aria-label="Следующая неделя">›</button>
+            </div>
+        </div>
+
+        <div class="hero-badges">
+            <span id="dayStatusBadge" class="badge badge-ok">🛡️ В СТРОЮ</span>
+            <span id="streakBadge" class="badge badge-streak">🔥 Серия: 0 дн.</span>
+        </div>
+
+        <!-- Ближайшая или активная отметка -->
+        <div class="active-checkpoint-box">
+            <div class="acp-header">
+                <span id="acpTag" class="acp-tag">БЛИЖАЙШАЯ ОТМЕТКА</span>
+                <span id="acpTimer" class="acp-timer mono">--:--:--</span>
+            </div>
+            <div id="acpTitle" class="acp-title">06:00 — Подъём</div>
+            <div id="acpSub" class="acp-sub">Штраф при пропуске: 5 минут планки</div>
+            <button id="acpActionBtn" class="btn-checkin-hero" onclick="handleHeroCheckIn()">ОТМЕТИТЬСЯ</button>
+        </div>
+
+        <div class="hero-controls">
+            <button id="soundToggleBtn" class="btn-mini" onclick="toggleSound()">
+                <span id="soundIcon">🔇</span>
+                <span id="soundText">Звук ВЫКЛ</span>
+            </button>
+            <button class="btn-mini test-warn" onclick="simulateLateTest()">
+                <span>⚡</span>
+                <span>Тест опоздания</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- ==================== БЛОК 2: ЕЖЕДНЕВНЫЕ ОТМЕТКИ (ЧЕКПОИНТЫ) ==================== -->
+    <section class="section-block">
+        <div class="section-header">
+            <h2 class="section-title">⏰ Ежедневные отметки</h2>
+            <button class="btn-add" onclick="openCheckpointModal()">+ Добавить</button>
+        </div>
+        <div id="checkpointList" class="checkpoint-list"></div>
+    </section>
+
+    <!-- ==================== БЛОК 3: ПРОГРЕССИВНЫЙ ПЛАН ОТЖИМАНИЙ ==================== -->
+    <section class="section-block">
+        <div class="section-header">
+            <h2 class="section-title">💪 План отжиманий (<span id="pushupWeekHeader">Неделя 1</span>)</h2>
+            <span id="pushupWeekProgress" class="mono" style="font-size: 12px; color: #94A3B8; font-weight: 700;">0/7 дн.</span>
+        </div>
+
+        <div class="pushup-card">
+            <!-- 7 дней недели -->
+            <div id="daysStrip" class="days-strip"></div>
+
+            <!-- Детали выбранного дня -->
+            <div class="pushup-stats-row">
+                <div>
+                    <span id="selectedDayTitle" class="pushup-day-title">Понедельник</span>
+                    <button class="edit-target-link" onclick="openPushupTargetModal()">изменить норму</button>
+                </div>
+                <div id="pushupCounterText" class="pushup-counter mono">0 / 10</div>
+            </div>
+
+            <div class="progress-track">
+                <div id="pushupProgressFill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+
+            <div class="pushup-controls">
+                <button class="btn-pushup mono" onclick="addPushups(5)">+5</button>
+                <button class="btn-pushup mono" onclick="addPushups(10)">+10</button>
+                <button class="btn-pushup primary" onclick="completeDayPushups()">Выполнить всё</button>
+                <button class="btn-pushup reset" onclick="resetDayPushups()" title="Сбросить день">↺</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== БЛОК 4: НАКАЗАНИЯ (ШТРАФНОЙ ЛИСТ) ==================== -->
+    <section class="section-block">
+        <div class="section-header">
+            <h2 class="section-title">🚨 Наказания (<span id="penaltyCount">0</span>)</h2>
+            <button class="btn-add" style="color: #F87171; border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.14);" onclick="openPenaltyModal()">+ Добавить</button>
+        </div>
+        <div id="penaltyList" class="penalty-list"></div>
+    </section>
+</div>
+
+<!-- ==================== МОДАЛКА: ДОБАВИТЬ / РЕДАКТИРОВАТЬ ОТМЕТКУ ==================== -->
+<div id="checkpointModal" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 id="cpModalTitle" class="modal-title">Настройка отметки</h3>
+            <button class="btn-close" onclick="closeModal('checkpointModal')">✕</button>
+        </div>
+        <form onsubmit="saveCheckpoint(event)">
+            <input type="hidden" id="cpEditId">
+            <div class="form-group">
+                <label class="form-label">Время отметки (ЧЧ:ММ)</label>
+                <input type="time" id="cpInputTime" class="form-input mono" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Название</label>
+                <input type="text" id="cpInputTitle" class="form-input" placeholder="Например: Выход на пробежку" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Наказание при пропуске (+5 мин истекли)</label>
+                <input type="text" id="cpInputPenalty" class="form-input" placeholder="Например: 5 минут планки" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="cpDeleteBtn" class="btn-modal-del" onclick="deleteCheckpoint()" style="display: none;">Удалить</button>
+                <button type="submit" class="btn-modal-save">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ==================== МОДАЛКА: ДОБАВИТЬ СВОЁ НАКАЗАНИЕ ==================== -->
+<div id="penaltyModal" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 class="modal-title">Новое наказание</h3>
+            <button class="btn-close" onclick="closeModal('penaltyModal')">✕</button>
+        </div>
+        <div class="form-label">Быстрые пресеты:</div>
+        <div class="preset-chips">
+            <button type="button" class="preset-chip" onclick="selectPenaltyPreset('5 мин планки')">5 мин планки</button>
+            <button type="button" class="preset-chip" onclick="selectPenaltyPreset('30 приседаний')">30 приседаний</button>
+            <button type="button" class="preset-chip" onclick="selectPenaltyPreset('20 берпи')">20 берпи</button>
+            <button type="button" class="preset-chip" onclick="selectPenaltyPreset('Без телефона 1 час')">Без телефона 1 час</button>
+        </div>
+        <form onsubmit="saveCustomPenalty(event)">
+            <div class="form-group">
+                <label class="form-label">Что нужно выполнить</label>
+                <input type="text" id="penInputTitle" class="form-input" placeholder="Например: 5 мин планки" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Причина (необязательно)</label>
+                <input type="text" id="penInputReason" class="form-input" placeholder="Например: Назначил сам себе">
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn-modal-save" style="background: #EF4444;">Добавить в штрафной лист</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ==================== МОДАЛКА: ИЗМЕНИТЬ НОРМУ ОТЖИМАНИЙ ==================== -->
+<div id="pushupTargetModal" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 id="targetModalTitle" class="modal-title">Норма отжиманий</h3>
+            <button class="btn-close" onclick="closeModal('pushupTargetModal')">✕</button>
+        </div>
+        <form onsubmit="savePushupTarget(event)">
+            <div class="form-group">
+                <label class="form-label">Количество отжиманий на этот день</label>
+                <input type="number" id="targetInputNum" class="form-input mono" min="1" max="500" required>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn-modal-save">Обновить норму</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Всплывающее уведомление -->
+<div id="toast" class="toast">Уведомление</div>
+
+<script>
+/* ==========================================================================
+   1. КОНСТАНТЫ И СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+   ========================================================================== */
+const STORAGE_KEY = 'discipline_tracker_v1';
+
+const DAY_NAMES_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const DAY_NAMES_FULL  = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+
+// Базовые планы отжиманий для Недели 1 и Недели 2
+const WEEK_1_PLAN = [10, 10, 15, 15, 20, 20, 25];
+const WEEK_2_PLAN = [25, 30, 30, 25, 40, 50, 60];
+
+// Чекпоинты по умолчанию
+const DEFAULT_CHECKPOINTS = [
+    { id: 'cp_1', time: '06:00', title: 'Подъём',            penalty: '5 минут планки' },
+    { id: 'cp_2', time: '17:00', title: 'Выход со школы',    penalty: '5 минут планки' },
+    { id: 'cp_3', time: '19:00', title: 'Сесть за домашку', penalty: '+20 приседаний и 3 мин планки' },
+    { id: 'cp_4', time: '21:00', title: 'Отбой / Сон',       penalty: '5 минут планки утром' }
+];
+
+let state = {
+    currentDateStr: '',
+    weekNumber: 1,
+    streak: 0,
+    hadPenaltyYesterday: false,
+    checkpoints: [],
+    // Статусы отметок за сегодня: { [cpId]: { status: 'done'|'done_grace'|'done_late', checkedAt: '06:02', penaltyIssued: bool } }
+    todayLogs: {},
+    // Тестовое смещение времени (в секундах) для кнопки «Тест опоздания»
+    testSimulatedOffsetSec: 0,
+    testGraceCpId: null,
+    testGraceStartMs: 0,
+    // Отжимания: { [weekNum]: { targets: [7 чисел], done: [7 чисел] } }
+    pushupsByWeek: {},
+    selectedDayIdx: 0, // 0 = Пн ... 6 = Вс
+    // Активные наказания: [{ id, title, reason, createdAt }]
+    penalties: []
+};
+
+let audioCtx = null;
+let soundEnabled = false;
+let alertedEvents = new Set(); // Чтобы звук не срабатывал каждую секунду на одном событии
+
+/* ==========================================================================
+   2. ИНИЦИАЛИЗАЦИЯ И СОХРАНЕНИЕ В LOCALSTORAGE
+   ========================================================================== */
+function getTodayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getTodayDayIndex() {
+    // Преобразуем JS getDay() (0=Вс, 1=Пн..6=Сб) в 0=Пн..6=Вс
+    const d = new Date().getDay();
+    return d === 0 ? 6 : d - 1;
+}
+
+function getDefaultWeekTargets(weekNum) {
+    if (weekNum === 1) return [...WEEK_1_PLAN];
+    if (weekNum === 2) return [...WEEK_2_PLAN];
+    // Неделя 3 и далее: +15 к каждому дню за каждую неделю после 2-й
+    const extra = (weekNum - 2) * 15;
+    return WEEK_2_PLAN.map(val => val + extra);
+}
+
+function ensureWeekData(weekNum) {
+    if (!state.pushupsByWeek[weekNum]) {
+        state.pushupsByWeek[weekNum] = {
+            targets: getDefaultWeekTargets(weekNum),
+            done: [0, 0, 0, 0, 0, 0, 0]
+        };
+    }
+}
+
+function loadState() {
+    const todayKey = getTodayKey();
+    const todayDayIdx = getTodayDayIndex();
+
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            state = { ...state, ...parsed };
+        }
+    } catch (e) {
+        console.error('Ошибка чтения localStorage', e);
+    }
+
+    if (!state.checkpoints || state.checkpoints.length === 0) {
+        state.checkpoints = JSON.parse(JSON.stringify(DEFAULT_CHECKPOINTS));
+    }
+
+    // Проверка наступления нового дня
+    if (state.currentDateStr !== todayKey) {
+        if (state.currentDateStr !== '') {
+            // Если вчера не было выдано ни одного штрафа, увеличиваем серию (Streak)
+            const yesterdayHadPenalty = Object.values(state.todayLogs || {}).some(log => log.penaltyIssued);
+            if (!yesterdayHadPenalty && state.penalties.length === 0) {
+                state.streak = (state.streak || 0) + 1;
+            } else if (yesterdayHadPenalty) {
+                state.streak = 0;
+            }
+        }
+        state.currentDateStr = todayKey;
+        state.todayLogs = {};
+        state.testGraceCpId = null;
+        state.selectedDayIdx = todayDayIdx;
+        alertedEvents.clear();
+    }
+
+    ensureWeekData(state.weekNumber);
+    if (typeof state.selectedDayIdx !== 'number') {
+        state.selectedDayIdx = todayDayIdx;
+    }
+    saveState();
+}
+
+function saveState() {
+    state.checkpoints.sort((a, b) => timeStrToSec(a.time) - timeStrToSec(b.time));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+/* ==========================================================================
+   3. ЗВУКОВОЙ ДВИЖОК (WEB AUDIO API БЕЗ ВНЕШНИХ ФАЙЛОВ)
+   ========================================================================== */
+function toggleSound() {
+    if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+    }
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+    soundEnabled = !soundEnabled;
+    updateSoundBtn();
+    if (soundEnabled) {
+        playTone('ok');
+        showToast('Звуковые сигналы включены 🔊');
+    } else {
+        showToast('Звук выключен');
+    }
+}
+
+function updateSoundBtn() {
+    const btn = document.getElementById('soundToggleBtn');
+    const icon = document.getElementById('soundIcon');
+    const text = document.getElementById('soundText');
+    if (soundEnabled) {
+        btn.classList.add('sound-on');
+        icon.textContent = '🔊';
+        text.textContent = 'Звук ВКЛ';
+    } else {
+        btn.classList.remove('sound-on');
+        icon.textContent = '🔇';
+        text.textContent = 'Звук ВЫКЛ';
+    }
+}
+
+function playTone(type) {
+    if (!soundEnabled || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    if (type === 'ok') {
+        // Приятный двойной аккорд
+        [587.33, 880].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.1);
+            gain.gain.setValueAtTime(0.18, now + i * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.1);
+            osc.stop(now + i * 0.1 + 0.36);
+        });
+    } else if (type === 'grace') {
+        // Предупреждающий сигнал +5 минут
+        [440, 392, 440].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.14);
+            gain.gain.setValueAtTime(0.22, now + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.13);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.14);
+            osc.stop(now + i * 0.14 + 0.14);
+        });
+    } else if (type === 'penalty') {
+        // Тревожный низкий сигнал штрафа
+        [220, 185].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + i * 0.22);
+            gain.gain.setValueAtTime(0.2, now + i * 0.22);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.22 + 0.3);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.22);
+            osc.stop(now + i * 0.22 + 0.32);
+        });
+    }
+}
+
+/* ==========================================================================
+   4. ЛОГИКА ВРЕМЕНИ, СТАТУСОВ ОТМЕТОК И +5 МИНУТ
+   ========================================================================== */
+function timeStrToSec(hhmm) {
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 3600 + m * 60;
+}
+
+function formatDuration(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const remS = s % 60;
+    if (h > 0) {
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(remS).padStart(2, '0')}`;
+    }
+    return `${String(m).padStart(2, '0')}:${String(remS).padStart(2, '0')}`;
+}
+
+/**
+ * Вычисляет текущее состояние конкретной отметки:
+ * - 'done' / 'done_grace' / 'done_late' (уже отмечено)
+ * - 'wait' (до времени > 30 мин)
+ * - 'early_ready' (за 30 мин до времени — можно отметиться заранее)
+ * - 'ontime' (идёт заданная минута 0..59 сек)
+ * - 'grace' (доп. время +5 минут: 05:00 -> 00:00)
+ * - 'overdue' (просрочено > 5 мин -> назначено наказание)
+ */
+function evaluateCheckpoint(cp, nowSec) {
+    const log = state.todayLogs[cp.id];
+    if (log && log.status) {
+        return {
+            state: log.status,
+            checkedAt: log.checkedAt,
+            remainingSec: 0
+        };
+    }
+
+    // Режим теста опоздания для конкретной отметки
+    if (state.testGraceCpId === cp.id) {
+        const elapsedMs = Date.now() - state.testGraceStartMs;
+        const leftSec = Math.ceil((300000 - elapsedMs) / 1000); // 5 минут = 300 000 мс
+        if (leftSec > 0) {
+            return { state: 'grace', remainingSec: leftSec };
+        } else {
+            return { state: 'overdue', remainingSec: 0 };
+        }
+    }
+
+    const targetSec = timeStrToSec(cp.time);
+    const diff = nowSec - targetSec; // < 0 если ещё не наступило, >= 0 если наступило
+
+    if (diff < -1800) {
+        // Больше чем за 30 минут
+        return { state: 'wait', remainingSec: Math.abs(diff) };
+    }
+    if (diff < 0) {
+        // За 30 минут до времени (разрешена ранняя отметка)
+        return { state: 'early_ready', remainingSec: Math.abs(diff) };
+    }
+    if (diff < 60) {
+        // Текущая заданная минута (вовремя)
+        return { state: 'ontime', remainingSec: 60 - diff };
+    }
+    if (diff < 360) {
+        // Прошло от 1 до 6 минут от начала -> активны 5 минут доп. времени (300 сек)
+        const graceLeft = 360 - diff;
+        return { state: 'grace', remainingSec: graceLeft };
+    }
+
+    // Прошло больше 6 минут (1 мин вовремя + 5 мин доп. времени) -> просрочено
+    return { state: 'overdue', remainingSec: 0 };
+}
+
+function issueAutoPenalty(cp) {
+    if (!state.todayLogs[cp.id]) {
+        state.todayLogs[cp.id] = {};
+    }
+    if (state.todayLogs[cp.id].penaltyIssued) return;
+
+    state.todayLogs[cp.id].penaltyIssued = true;
+    state.penalties.unshift({
+        id: 'pen_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: cp.penalty,
+        reason: `Пропуск отметки: ${cp.title} (${cp.time})`,
+        createdAt: getCurrentHHMM()
+    });
+    saveState();
+    playTone('penalty');
+    showToast(`🚨 Назначен штраф: ${cp.penalty}`);
+}
+
+function getCurrentHHMM() {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
+/* ==========================================================================
+   5. ГЛАВНЫЙ ЦИКЛ ОБНОВЛЕНИЯ (КАЖДУЮ СЕКУНДУ)
+   ========================================================================== */
+function tick() {
+    const now = new Date();
+    const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+    // Обновление часов и даты
+    document.getElementById('heroClock').textContent =
+        `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+    const dateFormatted = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+    document.getElementById('heroDate').textContent = dateFormatted.charAt(0).toUpperCase() + dateFormatted.slice(1);
+
+    let hasActiveGrace = false;
+    let hasOverdueUnchecked = false;
+    let focusCp = null;
+    let focusEval = null;
+
+    // Проходим по всем отметкам, проверяем авто-наказания и ищем главную карточку для виджета
+    state.checkpoints.forEach(cp => {
+        const ev = evaluateCheckpoint(cp, nowSec);
+
+        // Звуковое оповещение при старте +5 минут
+        if (ev.state === 'grace') {
+            hasActiveGrace = true;
+            const alertKey = `grace_${state.currentDateStr}_${cp.id}`;
+            if (!alertedEvents.has(alertKey)) {
+                alertedEvents.add(alertKey);
+                playTone('grace');
+            }
+        }
+
+        // Автоматическая выдача наказания при истечении +5 минут
+        if (ev.state === 'overdue') {
+            hasOverdueUnchecked = true;
+            issueAutoPenalty(cp);
+        }
+
+        // Выбор приоритетной отметки для верхнего виджета:
+        // 1) Активное +5 мин, 2) Вовремя / Ранняя отметка, 3) Просроченная, 4) Ближайшая ожидаемая
+        if (!focusCp) {
+            if (['grace', 'ontime', 'early_ready', 'overdue', 'wait'].includes(ev.state)) {
+                focusCp = cp;
+                focusEval = ev;
+            }
+        } else {
+            const priority = { grace: 1, ontime: 2, early_ready: 3, overdue: 4, wait: 5 };
+            if (priority[ev.state] < priority[focusEval.state]) {
+                focusCp = cp;
+                focusEval = ev;
+            }
+        }
+    });
+
+    updateHeroWidget(focusCp, focusEval, hasActiveGrace, hasOverdueUnchecked);
+    renderCheckpoints(nowSec);
+}
+
+function updateHeroWidget(cp, ev, hasActiveGrace, hasOverdueUnchecked) {
+    const heroEl = document.getElementById('heroWidget');
+    const statusBadge = document.getElementById('dayStatusBadge');
+    const streakBadge = document.getElementById('streakBadge');
+
+    document.getElementById('weekLabel').textContent = `Неделя ${state.weekNumber}`;
+    streakBadge.textContent = `🔥 Серия: ${state.streak} дн.`;
+
+    // Статус дня в шапке
+    heroEl.classList.remove('status-grace', 'status-penalty');
+    if (state.penalties.length > 0 || hasOverdueUnchecked) {
+        heroEl.classList.add('status-penalty');
+        statusBadge.className = 'badge badge-penalty';
+        statusBadge.textContent = `🚨 ЕСТЬ НАКАЗАНИЕ (${state.penalties.length})`;
+    } else if (hasActiveGrace) {
+        heroEl.classList.add('status-grace');
+        statusBadge.className = 'badge badge-grace';
+        statusBadge.textContent = '⏳ ДОП. ВРЕМЯ +5 МИН';
+    } else {
+        statusBadge.className = 'badge badge-ok';
+        statusBadge.textContent = '🛡️ В СТРОЮ';
+    }
+
+    const tagEl = document.getElementById('acpTag');
+    const timerEl = document.getElementById('acpTimer');
+    const titleEl = document.getElementById('acpTitle');
+    const subEl = document.getElementById('acpSub');
+    const btnEl = document.getElementById('acpActionBtn');
+
+    if (!cp || !ev) {
+        // Все отметки на сегодня закрыты
+        tagEl.textContent = 'ВСЕ ОТМЕТКИ ВЫПОЛНЕНЫ';
+        timerEl.className = 'acp-timer mono';
+        timerEl.textContent = 'ГОТОВО ✓';
+        titleEl.textContent = 'Отличная дисциплина сегодня!';
+        subEl.textContent = 'Не забудь закрыть норму отжиманий ниже';
+        btnEl.className = 'btn-checkin-hero';
+        btnEl.textContent = 'ВСЕ ЧЕКПОИНТЫ ЗАКРЫТЫ';
+        btnEl.disabled = true;
+        btnEl.dataset.cpId = '';
+        return;
+    }
+
+    btnEl.dataset.cpId = cp.id;
+    titleEl.textContent = `${cp.time} — ${cp.title}`;
+    subEl.textContent = `Штраф при пропуске: ${cp.penalty}`;
+
+    if (ev.state === 'grace') {
+        tagEl.textContent = '⚠️ ДОП. ВРЕМЯ (+5 МИНУТ)';
+        timerEl.className = 'acp-timer mono timer-grace';
+        timerEl.textContent = formatDuration(ev.remainingSec);
+        btnEl.className = 'btn-checkin-hero mode-grace';
+        btnEl.textContent = 'УСПЕТЬ ОТМЕТИТЬСЯ (+5 МИН)';
+        btnEl.disabled = false;
+    } else if (ev.state === 'ontime') {
+        tagEl.textContent = '🟢 ВРЕМЯ ПРИШЛО!';
+        timerEl.className = 'acp-timer mono';
+        timerEl.textContent = `00:${String(ev.remainingSec).padStart(2, '0')}`;
+        btnEl.className = 'btn-checkin-hero';
+        btnEl.textContent = 'ОТМЕТИТЬСЯ ВОВРЕМЯ';
+        btnEl.disabled = false;
+    } else if (ev.state === 'early_ready') {
+        tagEl.textContent = '🔵 МОЖНО ОТМЕТИТЬСЯ ЗАРАНЕЕ';
+        timerEl.className = 'acp-timer mono';
+        timerEl.textContent = `через ${formatDuration(ev.remainingSec)}`;
+        btnEl.className = 'btn-checkin-hero';
+        btnEl.textContent = 'ОТМЕТИТЬСЯ СЕЙЧАС';
+        btnEl.disabled = false;
+    } else if (ev.state === 'overdue') {
+        tagEl.textContent = '🔴 ПРОСРОЧЕНО -> ШТРАФ НАЧИСЛЕН';
+        timerEl.className = 'acp-timer mono timer-late';
+        timerEl.textContent = 'ПРОСРОЧЕНО';
+        btnEl.className = 'btn-checkin-hero mode-late';
+        btnEl.textContent = 'ОТМЕТИТЬСЯ С ОПОЗДАНИЕМ';
+        btnEl.disabled = false;
+    } else {
+        tagEl.textContent = '⏳ БЛИЖАЙШАЯ ОТМЕТКА';
+        timerEl.className = 'acp-timer mono';
+        timerEl.textContent = `через ${formatDuration(ev.remainingSec)}`;
+        btnEl.className = 'btn-checkin-hero';
+        btnEl.textContent = `ОТМЕТКА ОТКРОЕТСЯ ЗА 30 МИН ДО ${cp.time}`;
+        btnEl.disabled = true;
+    }
+}
+
+/* ==========================================================================
+   6. ОТРИСОВКА И ДЕЙСТВИЯ ПО ОТМЕТКАМ (ЧЕКПОИНТАМ)
+   ========================================================================== */
+function renderCheckpoints(nowSec) {
+    const container = document.getElementById('checkpointList');
+    container.innerHTML = '';
+
+    state.checkpoints.forEach(cp => {
+        const ev = evaluateCheckpoint(cp, nowSec);
+        const card = document.createElement('div');
+
+        let cardClass = 'cp-card';
+        let pillClass = 'pill-wait';
+        let pillText = 'Ожидание';
+        let btnClass = 'btn-cp-check wait';
+        let btnText = 'Ждём';
+        let btnDisabled = true;
+
+        if (ev.state === 'done') {
+            cardClass += ' state-done';
+            pillClass = 'pill-done';
+            pillText = `✓ Вовремя (${ev.checkedAt})`;
+            btnClass = 'btn-cp-check done';
+            btnText = 'Готово';
+        } else if (ev.state === 'done_grace') {
+            cardClass += ' state-done';
+            pillClass = 'pill-grace';
+            pillText = `✓ Отмечено (+5 мин, ${ev.checkedAt})`;
+            btnClass = 'btn-cp-check done';
+            btnText = 'Успел';
+        } else if (ev.state === 'done_late') {
+            cardClass += ' state-done';
+            pillClass = 'pill-late';
+            pillText = `✓ С опозданием (${ev.checkedAt})`;
+            btnClass = 'btn-cp-check done';
+            btnText = 'Закрыто';
+        } else if (ev.state === 'grace') {
+            cardClass += ' state-grace';
+            pillClass = 'pill-grace';
+            pillText = `⏳ Доп. время ${formatDuration(ev.remainingSec)}`;
+            btnClass = 'btn-cp-check grace';
+            btnText = 'Отметиться';
+            btnDisabled = false;
+        } else if (ev.state === 'ontime') {
+            pillClass = 'pill-ready';
+            pillText = '🟢 Сейчас!';
+            btnClass = 'btn-cp-check ready';
+            btnText = 'Отметиться';
+            btnDisabled = false;
+        } else if (ev.state === 'early_ready') {
+            pillClass = 'pill-ready';
+            pillText = `Доступно (через ${formatDuration(ev.remainingSec)})`;
+            btnClass = 'btn-cp-check ready';
+            btnText = 'Отметиться';
+            btnDisabled = false;
+        } else if (ev.state === 'overdue') {
+            cardClass += ' state-overdue';
+            pillClass = 'pill-late';
+            pillText = '🚨 Просрочено -> Штраф';
+            btnClass = 'btn-cp-check late';
+            btnText = 'Отметиться';
+            btnDisabled = false;
+        } else {
+            pillText = `Через ${formatDuration(ev.remainingSec)}`;
+        }
+
+        card.className = cardClass;
+        card.innerHTML = `
+            <div class="cp-main">
+                <div class="cp-left">
+                    <div class="cp-time-row">
+                        <span class="cp-time mono">${cp.time}</span>
+                        <span class="cp-status-pill ${pillClass}">${pillText}</span>
+                    </div>
+                    <div class="cp-name">${escapeHtml(cp.title)}</div>
+                    <div class="cp-penalty-hint">Штраф при пропуске: ${escapeHtml(cp.penalty)}</div>
+                </div>
+                <div class="cp-actions">
+                    <button class="${btnClass}" ${btnDisabled ? 'disabled' : ''} onclick="checkInCheckpoint('${cp.id}')">${btnText}</button>
+                    <button class="btn-icon-edit" onclick="openCheckpointModal('${cp.id}')" title="Изменить">✎</button>
+                </div>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+function handleHeroCheckIn() {
+    const cpId = document.getElementById('acpActionBtn').dataset.cpId;
+    if (cpId) checkInCheckpoint(cpId);
+}
+
+function checkInCheckpoint(cpId) {
+    const cp = state.checkpoints.find(c => c.id === cpId);
+    if (!cp) return;
+
+    const now = new Date();
+    const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    const ev = evaluateCheckpoint(cp, nowSec);
+
+    if (ev.state === 'wait' || ev.state.startsWith('done')) return;
+
+    let finalStatus = 'done';
+    let toastMsg = `✅ Отмечено вовремя: ${cp.title}`;
+
+    if (ev.state === 'grace') {
+        finalStatus = 'done_grace';
+        toastMsg = `⚡ Успел в доп. время (+5 мин): ${cp.title}`;
+    } else if (ev.state === 'overdue') {
+        finalStatus = 'done_late';
+        toastMsg = `⚠️ Отмечено с опозданием (штраф остаётся в списке)`;
+    }
+
+    if (state.testGraceCpId === cpId) {
+        state.testGraceCpId = null;
+    }
+
+    state.todayLogs[cpId] = {
+        ...(state.todayLogs[cpId] || {}),
+        status: finalStatus,
+        checkedAt: getCurrentHHMM()
+    };
+
+    saveState();
+    playTone('ok');
+    showToast(toastMsg);
+    tick();
+}
+
+/* ==========================================================================
+   7. ТЕСТ ОПОЗДАНИЯ (ИМИТАЦИЯ ПРОПУСКА ОТМЕТКИ)
+   ========================================================================== */
+function simulateLateTest() {
+    const now = new Date();
+    const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+    // Ищем первую ещё не отмеченную точку; если все отмечены — берём первую для демонстрации
+    let targetCp = state.checkpoints.find(cp => {
+        const log = state.todayLogs[cp.id];
+        return !log || !log.status;
+    }) || state.checkpoints[0];
+
+    if (!targetCp) return;
+
+    // Если режим +5 мин уже запущен на этой точке — сразу симулируем истечение 5 минут -> штраф!
+    if (state.testGraceCpId === targetCp.id) {
+        state.testGraceStartMs = Date.now() - 305000; // Сдвигаем на 5 мин 5 сек назад
+        tick();
+        renderPenalties();
+        return;
+    }
+
+    // Сбрасываем лог для этой точки и запускаем 5-минутный таймер доп. времени
+    delete state.todayLogs[targetCp.id];
+    state.testGraceCpId = targetCp.id;
+    state.testGraceStartMs = Date.now();
+    saveState();
+    playTone('grace');
+    showToast(`⏳ Тест: запущены +5 мин для «${targetCp.title}». Нажми ещё раз для штрафа!`);
+    tick();
+}
+
+/* ==========================================================================
+   8. БЛОК 3 — ПРОГРЕССИВНЫЙ ПЛАН ОТЖИМАНИЙ ПО НЕДЕЛЯМ
+   ========================================================================== */
+function changeWeek(delta) {
+    const nextWeek = Math.max(1, state.weekNumber + delta);
+    state.weekNumber = nextWeek;
+    ensureWeekData(nextWeek);
+    saveState();
+    renderPushups();
+    tick();
+}
+
+function selectDay(dayIdx) {
+    state.selectedDayIdx = dayIdx;
+    saveState();
+    renderPushups();
+}
+
+function renderPushups() {
+    ensureWeekData(state.weekNumber);
+    const weekData = state.pushupsByWeek[state.weekNumber];
+    const todayIdx = getTodayDayIndex();
+
+    document.getElementById('pushupWeekHeader').textContent = `Неделя ${state.weekNumber}`;
+
+    let completedDays = 0;
+    const strip = document.getElementById('daysStrip');
+    strip.innerHTML = '';
+
+    for (let i = 0; i < 7; i++) {
+        const target = weekData.targets[i];
+        const done = weekData.done[i];
+        const isCompleted = done >= target;
+        if (isCompleted) completedDays++;
+
+        const pill = document.createElement('div');
+        pill.className = 'day-pill' +
+            (i === todayIdx ? ' today' : '') +
+            (i === state.selectedDayIdx ? ' selected' : '') +
+            (isCompleted ? ' completed' : '');
+        pill.onclick = () => selectDay(i);
+
+        pill.innerHTML = `
+            <span class="day-name">${DAY_NAMES_SHORT[i]}</span>
+            <span class="day-target mono">${isCompleted ? '✓' : target}</span>
+        `;
+        strip.appendChild(pill);
+    }
+
+    document.getElementById('pushupWeekProgress').textContent = `${completedDays}/7 дн.`;
+
+    const selIdx = state.selectedDayIdx;
+    const selTarget = weekData.targets[selIdx];
+    const selDone = weekData.done[selIdx];
+    const pct = Math.min(100, Math.round((selDone / Math.max(1, selTarget)) * 100));
+
+    document.getElementById('selectedDayTitle').textContent = DAY_NAMES_FULL[selIdx];
+    document.getElementById('pushupCounterText').textContent = `${selDone} / ${selTarget}`;
+
+    const fillEl = document.getElementById('pushupProgressFill');
+    fillEl.style.width = `${pct}%`;
+    fillEl.className = selDone >= selTarget ? 'progress-fill done' : 'progress-fill';
+}
+
+function addPushups(amount) {
+    ensureWeekData(state.weekNumber);
+    const weekData = state.pushupsByWeek[state.weekNumber];
+    const idx = state.selectedDayIdx;
+    const prevDone = weekData.done[idx];
+    const target = weekData.targets[idx];
+
+    weekData.done[idx] = prevDone + amount;
+    saveState();
+    renderPushups();
+
+    if (prevDone < target && weekData.done[idx] >= target) {
+        playTone('ok');
+        showToast(`🔥 Норма на ${DAY_NAMES_FULL[idx]} (${target} отжиманий) выполнена!`);
+    } else {
+        showToast(`+${amount} отжиманий записано!`);
+    }
+}
+
+function completeDayPushups() {
+    ensureWeekData(state.weekNumber);
+    const weekData = state.pushupsByWeek[state.weekNumber];
+    const idx = state.selectedDayIdx;
+    weekData.done[idx] = Math.max(weekData.done[idx], weekData.targets[idx]);
+    saveState();
+    renderPushups();
+    playTone('ok');
+    showToast(`💪 День полностью закрыт: ${weekData.done[idx]} отжиманий!`);
+}
+
+function resetDayPushups() {
+    ensureWeekData(state.weekNumber);
+    state.pushupsByWeek[state.weekNumber].done[state.selectedDayIdx] = 0;
+    saveState();
+    renderPushups();
+    showToast('Счётчик дня сброшен');
+}
+
+function openPushupTargetModal() {
+    ensureWeekData(state.weekNumber);
+    const idx = state.selectedDayIdx;
+    const currentTarget = state.pushupsByWeek[state.weekNumber].targets[idx];
+    document.getElementById('targetModalTitle').textContent = `Норма: ${DAY_NAMES_FULL[idx]} (Неделя ${state.weekNumber})`;
+    document.getElementById('targetInputNum').value = currentTarget;
+    openModal('pushupTargetModal');
+}
+
+function savePushupTarget(e) {
+    e.preventDefault();
+    const val = parseInt(document.getElementById('targetInputNum').value, 10);
+    if (!val || val < 1) return;
+    ensureWeekData(state.weekNumber);
+    state.pushupsByWeek[state.weekNumber].targets[state.selectedDayIdx] = val;
+    saveState();
+    renderPushups();
+    closeModal('pushupTargetModal');
+    showToast(`Новая норма: ${val} отжиманий`);
+}
+
+/* ==========================================================================
+   9. БЛОК 4 — НАКАЗАНИЯ (ШТРАФНОЙ ЛИСТ)
+   ========================================================================== */
+function renderPenalties() {
+    const listEl = document.getElementById('penaltyList');
+    document.getElementById('penaltyCount').textContent = state.penalties.length;
+
+    if (state.penalties.length === 0) {
+        listEl.innerHTML = `<div class="penalty-empty">✨ Активных наказаний нет. Так держать!</div>`;
+        return;
+    }
+
+    listEl.innerHTML = '';
+    state.penalties.forEach(pen => {
+        const item = document.createElement('div');
+        item.className = 'penalty-item';
+        item.id = `pen_card_${pen.id}`;
+        item.innerHTML = `
+            <div>
+                <div class="penalty-title">⚠️ ${escapeHtml(pen.title)}</div>
+                <div class="penalty-reason">${escapeHtml(pen.reason)} • ${pen.createdAt}</div>
+            </div>
+            <button class="btn-serve-penalty" onclick="servePenalty('${pen.id}')">✓ Отработано</button>
+        `;
+        listEl.appendChild(item);
+    });
+}
+
+function servePenalty(penId) {
+    const card = document.getElementById(`pen_card_${penId}`);
+    if (card) {
+        card.classList.add('removing');
+    }
+    setTimeout(() => {
+        state.penalties = state.penalties.filter(p => p.id !== penId);
+        saveState();
+        renderPenalties();
+        playTone('ok');
+        showToast('💪 Штраф отработан и списан!');
+        tick();
+    }, 260);
+}
+
+function openPenaltyModal() {
+    document.getElementById('penInputTitle').value = '';
+    document.getElementById('penInputReason').value = '';
+    openModal('penaltyModal');
+}
+
+function selectPenaltyPreset(presetText) {
+    document.getElementById('penInputTitle').value = presetText;
+}
+
+function saveCustomPenalty(e) {
+    e.preventDefault();
+    const title = document.getElementById('penInputTitle').value.trim();
+    const reason = document.getElementById('penInputReason').value.trim() || 'Добавлено вручную';
+    if (!title) return;
+
+    state.penalties.unshift({
+        id: 'pen_' + Date.now(),
+        title,
+        reason,
+        createdAt: getCurrentHHMM()
+    });
+    saveState();
+    renderPenalties();
+    closeModal('penaltyModal');
+    playTone('penalty');
+    showToast(`Добавлено наказание: ${title}`);
+    tick();
+}
+
+/* ==========================================================================
+   10. МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ ЧЕКПОИНТОВ
+   ========================================================================== */
+function openCheckpointModal(cpId = null) {
+    const delBtn = document.getElementById('cpDeleteBtn');
+    if (cpId) {
+        const cp = state.checkpoints.find(c => c.id === cpId);
+        if (!cp) return;
+        document.getElementById('cpModalTitle').textContent = 'Редактировать отметку';
+        document.getElementById('cpEditId').value = cp.id;
+        document.getElementById('cpInputTime').value = cp.time;
+        document.getElementById('cpInputTitle').value = cp.title;
+        document.getElementById('cpInputPenalty').value = cp.penalty;
+        delBtn.style.display = state.checkpoints.length > 1 ? 'block' : 'none';
+    } else {
+        document.getElementById('cpModalTitle').textContent = 'Новая отметка';
+        document.getElementById('cpEditId').value = '';
+        document.getElementById('cpInputTime').value = '15:00';
+        document.getElementById('cpInputTitle').value = '';
+        document.getElementById('cpInputPenalty').value = '5 минут планки';
+        delBtn.style.display = 'none';
+    }
+    openModal('checkpointModal');
+}
+
+function saveCheckpoint(e) {
+    e.preventDefault();
+    const id = document.getElementById('cpEditId').value;
+    const time = document.getElementById('cpInputTime').value;
+    const title = document.getElementById('cpInputTitle').value.trim();
+    const penalty = document.getElementById('cpInputPenalty').value.trim();
+
+    if (!time || !title || !penalty) return;
+
+    if (id) {
+        const cp = state.checkpoints.find(c => c.id === id);
+        if (cp) {
+            cp.time = time;
+            cp.title = title;
+            cp.penalty = penalty;
+        }
+    } else {
+        state.checkpoints.push({
+            id: 'cp_' + Date.now(),
+            time,
+            title,
+            penalty
+        });
+    }
+
+    saveState();
+    closeModal('checkpointModal');
+    showToast('Отметка сохранена');
+    tick();
+}
+
+function deleteCheckpoint() {
+    const id = document.getElementById('cpEditId').value;
+    if (!id) return;
+    state.checkpoints = state.checkpoints.filter(c => c.id !== id);
+    delete state.todayLogs[id];
+    saveState();
+    closeModal('checkpointModal');
+    showToast('Отметка удалена');
+    tick();
+}
+
+/* ==========================================================================
+   11. УТИЛИТЫ И СТАРТ ПРИЛОЖЕНИЯ
+   ========================================================================== */
+function openModal(id) {
+    document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+}
+
+let toastTimer = null;
+function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+}
+
+window.onload = function () {
+    loadState();
+    renderPushups();
+    renderPenalties();
+    tick();
+    setInterval(tick, 1000);
+};
+</script>
+</body>
+</html>
